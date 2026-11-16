@@ -1,10 +1,10 @@
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "2.2.20"
+    id("org.jetbrains.kotlin.jvm") version "2.4.21"
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 
 group = "dev.slopreview"
-version = "0.1.0"
+version = "0.2.0"
 
 repositories {
     mavenCentral()
@@ -23,15 +23,17 @@ val live = liveCheckDir != null || liveDemoDir != null
 
 dependencies {
     intellijPlatform {
-        if (live) {
-            intellijIdeaCommunity("2025.2.4")
-        } else {
-            // Собираем против установленной IDEA — без скачивания дистрибутива
-            local("/Applications/IntelliJ IDEA.app")
-        }
+        // Собираем против установленной IDEA — без скачивания дистрибутива.
+        // Отдельной Community-сборки для 2026.3 нет, поэтому живая проверка идёт в песочнице той же IDEA.
+        local("/Applications/IntelliJ IDEA.app")
         bundledPlugin("org.jetbrains.plugins.terminal")
+        // С 2026.3 VCS — отдельный встроенный плагин, а компоненты ревью лежат в модуле collaborationTools.shared
+        bundledPlugin("com.intellij.platform.vcs")
         bundledModule("intellij.platform.collaborationTools")
-        bundledModule("intellij.platform.vcs.impl")
+        bundledModule("intellij.platform.collaborationTools.shared")
+        bundledModule("intellij.platform.vcs.core")
+        bundledModule("intellij.platform.vcs.shared")
+        bundledModule("intellij.platform.vcs.impl.shared")
         testFramework(org.jetbrains.intellij.platform.gradle.TestFrameworkType.Platform)
     }
 }
@@ -63,7 +65,7 @@ tasks.runIde {
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 intellijPlatform {
@@ -71,7 +73,7 @@ intellijPlatform {
     instrumentCode = false
     pluginConfiguration {
         ideaVersion {
-            sinceBuild = "252"
+            sinceBuild = "263"
             untilBuild = provider { null }
         }
     }

@@ -3,10 +3,7 @@ package dev.slopreview.editor
 import com.intellij.collaboration.ui.codereview.diff.viewer.showCodeReview
 import com.intellij.collaboration.ui.codereview.editor.CodeReviewEditorGutterControlsRenderer
 import com.intellij.collaboration.ui.codereview.editor.renderInlays
-import com.intellij.diff.tools.fragmented.UnifiedDiffViewer
-import com.intellij.diff.tools.simple.SimpleOnesideDiffViewer
 import com.intellij.diff.tools.util.base.DiffViewerBase
-import com.intellij.diff.tools.util.side.TwosideTextDiffViewer
 import com.intellij.diff.util.Side
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.components.Service
@@ -37,33 +34,21 @@ class ReviewUiController(private val project: Project, private val cs: Coroutine
     /** Diff: «+» в гаттере при наведении, треды под кодом на обеих сторонах. */
     fun installInDiff(viewer: DiffViewerBase, sides: Map<ReviewSide, SideInfo>) {
         cs.launch(Dispatchers.EDT) {
-            viewer.showCodeReview<ReviewEditorModel, ReviewInlayModel>(
-                { locationToLine, lineToLocation ->
-                    // В двустороннем diff модель создаётся отдельно для каждого редактора — определяем его по стороне
-                    val ownSide = lineToLocation(0)?.first
-                    val editor = when (viewer) {
-                        is TwosideTextDiffViewer -> viewer.getEditor(ownSide ?: Side.RIGHT)
-                        is UnifiedDiffViewer -> viewer.editor
-                        is SimpleOnesideDiffViewer -> viewer.editor
-                        else -> error("Unsupported diff viewer: ${viewer.javaClass.name}")
-                    }
-                    val editorSides = if (viewer is TwosideTextDiffViewer && ownSide != null) {
-                        sides.filterKeys { it == ownSide.toReviewSide() }
-                    } else {
-                        sides
-                    }
-                    ReviewEditorModel(
+            // Платформа вызывает блок для каждого редактора diff: side == null у unified- и одностороннего просмотра
+            viewer.showCodeReview { editor, side, locationToLine, lineToLocation, _ ->
+                coroutineScope {
+                    val model = ReviewEditorModel(
                         cs = this,
                         project = project,
                         editor = editor,
-                        sides = editorSides,
-                        locationToLine = { side, line -> locationToLine(side.toDiffSide() to line) },
+                        sides = if (side != null) sides.filterKeys { it == side.toReviewSide() } else sides,
+                        locationToLine = { reviewSide, line -> locationToLine(reviewSide.toDiffSide() to line) },
                         lineToLocation = { line -> lineToLocation(line)?.let { it.first.toReviewSide() to it.second } },
                         showAddOnHover = true
                     )
-                },
-                MODEL_KEY
-            ) { model -> createRenderer(project, model) }
+                    show(editor, model)
+                }
+            }
         }.cancelOnDispose(viewer)
     }
 
@@ -91,20 +76,25 @@ class ReviewUiController(private val project: Project, private val cs: Coroutine
                     showAddOnHover = false,
                     threadsVisible = ReviewViewSettings.getInstance(project).showInEditor
                 )
-                launch(start = CoroutineStart.UNDISPATCHED) {
-                    CodeReviewEditorGutterControlsRenderer.render(model, editor)
-                }
-                launch(start = CoroutineStart.UNDISPATCHED) {
-                    editor.renderInlays(model.inlays, INLAY_KEY_STRATEGY) { createRenderer(project, it) }
-                }
-                editor.putUserData(MODEL_KEY, model)
-                try {
-                    awaitCancellation()
-                } finally {
-                    editor.putUserData(MODEL_KEY, null)
-                }
+                show(editor, model)
             }
         }.cancelOnDispose(disposable)
+    }
+
+    /** Рисует значки в гаттере и треды под кодом, пока жив вызывающий scope. */
+    private suspend fun CoroutineScope.show(editor: EditorEx, model: ReviewEditorModel): Nothing {
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            CodeReviewEditorGutterControlsRenderer.render(model, editor)
+        }
+        launch(start = CoroutineStart.UNDISPATCHED) {
+            editor.renderInlays(model.inlays, INLAY_KEY_STRATEGY) { createRenderer(project, it) }
+        }
+        editor.putUserData(MODEL_KEY, model)
+        try {
+            awaitCancellation()
+        } finally {
+            editor.putUserData(MODEL_KEY, null)
+        }
     }
 
     companion object {

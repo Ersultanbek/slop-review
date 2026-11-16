@@ -13,7 +13,9 @@
     <depends optional="true" config-file="slopreview-terminal.xml">org.jetbrains.plugins.terminal</depends>
 
     <dependencies>
+        <plugin id="com.intellij.platform.vcs"/>
         <module name="intellij.platform.collaborationTools"/>
+        <module name="intellij.platform.collaborationTools.shared"/>
         <module name="intellij.platform.vcs.impl"/>
     </dependencies>
 

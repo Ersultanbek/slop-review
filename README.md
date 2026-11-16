@@ -7,10 +7,10 @@
 Comment on a diff like you would in a pull request, send the review to the agent in your terminal,
 and read its reply in the same thread.
 
-![IntelliJ IDEA 2025.2+](https://img.shields.io/badge/IntelliJ%20IDEA-2025.2%2B-000000?logo=intellijidea)
-![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)
+![IntelliJ IDEA 2026.3+](https://img.shields.io/badge/IntelliJ%20IDEA-2026.3%2B-000000?logo=intellijidea)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
 ![Claude Code](https://img.shields.io/badge/works%20with-Claude%20Code-D97757)
-![Status](https://img.shields.io/badge/status-0.1.0-blue)
+![Status](https://img.shields.io/badge/status-0.2.0-blue)
 
 <img src="docs/images/demo.gif" width="900" alt="Commenting on a diff, sending the review to Claude Code and getting a reply in the thread">
 
@@ -139,16 +139,16 @@ a self-contained prompt with the file format on the clipboard.
 
 ## Install
 
-You need IntelliJ IDEA 2025.2 or newer, and JDK 21 to build.
+You need IntelliJ IDEA 2026.3 or newer, and JDK 25 to build.
 
 ```bash
 git clone git@github.com:Ersultanbek/slop-review.git
 cd slop-review
-JAVA_HOME=$(/usr/libexec/java_home -v 21) ./gradlew buildPlugin
+JAVA_HOME=$(/usr/libexec/java_home -v 25) ./gradlew buildPlugin
 ```
 
 Then open **Settings → Plugins → ⚙ → Install Plugin from Disk**, choose
-`build/distributions/slop-review-0.1.0.zip`, and restart the IDE. The **Slop Review** panel appears
+`build/distributions/slop-review-0.2.0.zip`, and restart the IDE. The **Slop Review** panel appears
 at the bottom left.
 
 > The build uses the local IDEA at `/Applications/IntelliJ IDEA.app`.
@@ -220,13 +220,13 @@ src/main/kotlin/dev/slopreview/
 ## Development
 
 ```bash
-export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+export JAVA_HOME=$(/usr/libexec/java_home -v 25)
 ./gradlew test          # unit and UI tests; UI snapshots go to build/ui-snapshots/
 ./gradlew buildPlugin   # build/distributions/*.zip
 ./gradlew runIde        # sandbox IDE with the plugin
 ```
 
-**Live self-check.** It starts IntelliJ Community, runs the whole flow against a real diff and
+**Live self-check.** It starts a sandbox copy of your IDEA, runs the whole flow against a real diff and
 terminal, and writes `result.txt` and screenshots to the folder you pass:
 
 ```bash
